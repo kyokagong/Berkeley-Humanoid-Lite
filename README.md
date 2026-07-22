@@ -32,6 +32,24 @@ Please refer to our [Documentation](https://berkeley-humanoid-lite.gitbook.io/do
 
 The latest release of CAD model and 3D print files can be accessed from the [Release](https://berkeley-humanoid-lite.gitbook.io/docs/releases) page.
 
+### RL training with Isaac Sim 5
+
+The container training path targets Isaac Lab `isaaclab 0.54.3`, `isaaclab_rl 0.5.0`, and `rsl-rl-lib 5.0.1`. The RSL-RL dependency is pinned in `docker/Dockerfile`; the validated `isaac-lab-base` image ID is `2e6d4f035f04`.
+
+Run training and playback from the bind-mounted repository in the `isaac-lab-template` container:
+
+```bash
+docker exec -w /workspace/isaaclab_extension_template isaac-lab-template \
+  bash -ic 'python scripts/rsl_rl/train.py --task Velocity-Berkeley-Humanoid-Lite-v0 \
+  --headless --num_envs 16 --max_iterations 2'
+
+docker exec -w /workspace/isaaclab_extension_template isaac-lab-template \
+  bash -ic 'python scripts/rsl_rl/play.py --task Velocity-Berkeley-Humanoid-Lite-v0 \
+  --headless --num_envs 16 --load_run <YYYY-MM-DD_HH-MM-SS>'
+```
+
+Use `Velocity-Berkeley-Humanoid-Lite-Biped-v0` for the biped task. Training checkpoints are written under `logs/rsl_rl/<experiment>/<run>/`; playback exports `policy.pt`, `policy.onnx`, and `configs/policy_latest.yaml`. See [`docs/plans/rsl_rl_isaac5_upgrade_plan.md`](docs/plans/rsl_rl_isaac5_upgrade_plan.md) for the full container workflow and validation commands.
+
 
 ## Contributing
 
