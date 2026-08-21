@@ -1,0 +1,18 @@
+{
+  "v1_overall_data_sequences.txt": [
+    "(cut, knife, cutting board) 20231006_001",
+    "(stir, spoon, bowl) 20231105_019"
+  ],
+  "v1_egocentric_data_available_sequences.txt": [
+    "(cut, knife, cutting board) 20231006_001",
+    "(stir, spoon, bowl) 20231105_019"
+  ],
+  "v1_overall_data_train_test_split.txt": [
+    "20231006_001,train",
+    "20231105_019,test_3"
+  ],
+  "object_pose_frames": {
+    "(cut, knife, cutting board)/20231006_001": 90,
+    "(stir, spoon, bowl)/20231105_019": 150
+  }
+}

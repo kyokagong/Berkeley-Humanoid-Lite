@@ -1,0 +1,337 @@
+policy_checkpoint_path: /workspace/isaaclab_extension_template/logs/rsl_rl/wbc/2026-08-08_11-49-53_wbc_rsl_final_entropy001_seed42_resume399/exported/policy.onnx
+source_checkpoint_sha256: 3045690edefc7ce83410c96bbf312dd10f6ee2b927800ca509d048688fbafab8
+model_sha256: 040dac86c702bf23ae3fb83da017284b9ac01018fd6d76288b9112a6bf1694fc
+jit_model_sha256: c295fe82267d0132325d0c8b8d547334cf37e896ee63e2f47028362611e3baf6
+actor_jit_max_abs_diff: 2.384185791015625e-07
+validation_observations_sha256: 37daa9b9e2f9ce6803c0a5310104685d37042b7aea2535b1b4a7972cba19e317
+ip_robot_addr: 127.0.0.1
+ip_policy_obs_port: 10000
+ip_host_addr: 127.0.0.1
+ip_policy_acs_port: 10001
+control_dt: 0.004
+policy_dt: 0.02
+physics_dt: 0.0005
+cutoff_freq: 1000
+policy_hz: 50
+training_physics_hz: 200
+num_joints: 22
+joints:
+- arm_left_shoulder_pitch_joint
+- arm_left_shoulder_roll_joint
+- arm_left_shoulder_yaw_joint
+- arm_left_elbow_pitch_joint
+- arm_left_elbow_roll_joint
+- arm_right_shoulder_pitch_joint
+- arm_right_shoulder_roll_joint
+- arm_right_shoulder_yaw_joint
+- arm_right_elbow_pitch_joint
+- arm_right_elbow_roll_joint
+- leg_left_hip_roll_joint
+- leg_left_hip_yaw_joint
+- leg_left_hip_pitch_joint
+- leg_left_knee_pitch_joint
+- leg_left_ankle_pitch_joint
+- leg_left_ankle_roll_joint
+- leg_right_hip_roll_joint
+- leg_right_hip_yaw_joint
+- leg_right_hip_pitch_joint
+- leg_right_knee_pitch_joint
+- leg_right_ankle_pitch_joint
+- leg_right_ankle_roll_joint
+joint_kp:
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 10.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+- 20.0
+joint_kd:
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+- 2.0
+effort_limits:
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 4.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+- 6.0
+default_base_position:
+- 0.0
+- 0.0
+- 0.0
+default_joint_positions:
+- -0.392699
+- 0.523599
+- 0.0
+- 0.785398
+- 0.0
+- 0.392699
+- -0.523599
+- 0.0
+- -0.785398
+- 0.0
+- 0.0
+- 0.0
+- -0.2
+- 0.4
+- -0.3
+- 0.0
+- 0.0
+- 0.0
+- -0.2
+- 0.4
+- -0.3
+- 0.0
+num_observations: 85
+observation_dim: 85
+history_length: 0
+observation_terms:
+- name: velocity_commands
+  slice:
+  - 0
+  - 3
+  scale: null
+  clip: null
+- name: base_ang_vel
+  slice:
+  - 3
+  - 6
+  scale: null
+  clip: null
+- name: projected_gravity
+  slice:
+  - 6
+  - 9
+  scale: null
+  clip: null
+- name: joint_pos
+  slice:
+  - 9
+  - 31
+  scale: null
+  clip: null
+- name: joint_vel
+  slice:
+  - 31
+  - 53
+  scale: null
+  clip: null
+- name: actions
+  slice:
+  - 53
+  - 75
+  scale: null
+  clip: null
+- name: arm_joint_reference
+  slice:
+  - 75
+  - 85
+  scale: null
+  clip: null
+command_velocity:
+- 0.5585081577301025
+- -0.4258243143558502
+- 0.20314264297485352
+num_actions: 22
+action_dim: 22
+command_dim: 13
+action_terms:
+- name: arm_joint_pos
+  class: JointPositionToLimitsAction
+  raw_slice:
+  - 0
+  - 10
+  joint_names:
+  - arm_left_shoulder_pitch_joint
+  - arm_left_shoulder_roll_joint
+  - arm_left_shoulder_yaw_joint
+  - arm_left_elbow_pitch_joint
+  - arm_left_elbow_roll_joint
+  - arm_right_shoulder_pitch_joint
+  - arm_right_shoulder_roll_joint
+  - arm_right_shoulder_yaw_joint
+  - arm_right_elbow_pitch_joint
+  - arm_right_elbow_roll_joint
+  deployment_joint_indices:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 4
+  - 5
+  - 6
+  - 7
+  - 8
+  - 9
+  articulation_joint_indices:
+  - 0
+  - 4
+  - 8
+  - 12
+  - 16
+  - 1
+  - 5
+  - 9
+  - 13
+  - 17
+  scale: 0.8
+  transform: scale_then_clip_to_unit_then_unscale_to_soft_joint_limits
+  soft_joint_limits:
+  - - -1.4529900550842285
+    - 0.6675879955291748
+  - - -0.1832590103149414
+    - 1.2304600477218628
+  - - -0.7068581581115723
+    - 0.7068581581115723
+  - - 0.07854002714157104
+    - 1.4922599792480469
+  - - -0.7068581581115723
+    - 0.7068581581115723
+  - - -0.6675879955291748
+    - 1.4529900550842285
+  - - -1.2304600477218628
+    - 0.1832590103149414
+  - - -0.7068581581115723
+    - 0.7068581581115723
+  - - -1.4922599792480469
+    - -0.07854002714157104
+  - - -0.7068581581115723
+    - 0.7068581581115723
+- name: leg_joint_pos
+  class: JointPositionAction
+  raw_slice:
+  - 10
+  - 22
+  joint_names:
+  - leg_left_hip_roll_joint
+  - leg_left_hip_yaw_joint
+  - leg_left_hip_pitch_joint
+  - leg_left_knee_pitch_joint
+  - leg_left_ankle_pitch_joint
+  - leg_left_ankle_roll_joint
+  - leg_right_hip_roll_joint
+  - leg_right_hip_yaw_joint
+  - leg_right_hip_pitch_joint
+  - leg_right_knee_pitch_joint
+  - leg_right_ankle_pitch_joint
+  - leg_right_ankle_roll_joint
+  deployment_joint_indices:
+  - 10
+  - 11
+  - 12
+  - 13
+  - 14
+  - 15
+  - 16
+  - 17
+  - 18
+  - 19
+  - 20
+  - 21
+  articulation_joint_indices:
+  - 2
+  - 6
+  - 10
+  - 14
+  - 18
+  - 20
+  - 3
+  - 7
+  - 11
+  - 15
+  - 19
+  - 21
+  scale: 0.25
+  transform: affine
+  offset:
+  - 0.0
+  - 0.0
+  - -0.20000000298023224
+  - 0.4000000059604645
+  - -0.30000001192092896
+  - 0.0
+  - 0.0
+  - 0.0
+  - -0.20000000298023224
+  - 0.4000000059604645
+  - -0.30000001192092896
+  - 0.0
+action_limit_lower: -10000
+action_limit_upper: 10000
+interface_version: berkeley_wbc_v1
+contract_version: berkeley_whole_body_v1
+arm_command_joint_names:
+- arm_left_shoulder_pitch_joint
+- arm_left_shoulder_roll_joint
+- arm_left_shoulder_yaw_joint
+- arm_left_elbow_pitch_joint
+- arm_left_elbow_roll_joint
+- arm_right_shoulder_pitch_joint
+- arm_right_shoulder_roll_joint
+- arm_right_shoulder_yaw_joint
+- arm_right_elbow_pitch_joint
+- arm_right_elbow_roll_joint
+command_arm_joint_reference:
+- -0.3926990032196045
+- 0.5235990285873413
+- 0.0
+- 0.785398006439209
+- 0.0
+- 0.3926990032196045
+- -0.5235990285873413
+- 0.0
+- -0.785398006439209
+- 0.0
+deployment_status: simulator_export_only_lowlevel_consumer_update_required

@@ -1,0 +1,27 @@
+states:
+  - observation.state.arm.position:
+      origin_keys:
+        - observation.state:
+            start: 0
+            end: 5
+        - observation.state:
+            start: 5
+            end: 10
+
+actions:
+  - action.arm.position:
+      origin_keys:
+        - action:
+            start: 0
+            end: 5
+        - action:
+            start: 5
+            end: 10
+      subtract_state: true
+      # Explicitly select element-wise joint deltas. LingBot-v2 otherwise defaults to quaternion_local.
+      relative_type: world
+
+images:
+  - observation.images.camera_top
+
+norm_stats: assets/norm_stats/berkeley_humanoid_lite.json

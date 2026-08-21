@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Berkeley Humanoid Lite 12 电机下肢的交流调试供电、PC、USB Hub 与双 CAN 总线接线指南。">
+  <title>Berkeley Humanoid Lite｜下肢电源与 CAN 接线台</title>
+  <style>
+    :root {
+      --bg: #071018;
+      --panel: #0d1924;
+      --panel-2: #122332;
+      --line: #284052;
+      --text: #edf6fb;
+      --muted: #9fb4c2;
+      --cyan: #53d4ff;
+      --blue: #5b8cff;
+      --green: #53e5a3;
+      --amber: #ffc857;
+      --orange: #ff884d;
+      --red: #ff5d68;
+      --power: #ff8b52;
+      --data: #55d6be;
+      --usb: #62a5ff;
+      --radius: 18px;
+      --shadow: 0 22px 55px rgba(0, 0, 0, .25);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 12% -10%, rgba(83, 212, 255, .14), transparent 31rem),
+        radial-gradient(circle at 93% 8%, rgba(255, 136, 77, .11), transparent 28rem),
+        var(--bg);
+      line-height: 1.65;
+    }
+
+    a { color: var(--cyan); }
+    a:hover { color: #a7edff; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    img, video { display: block; max-width: 100%; }
+    code {
+      padding: .1em .35em;
+      color: #cff4ff;
+      background: #07141e;
+      border: 1px solid #203b4d;
+      border-radius: 6px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 8px;
+      left: 8px;
+      z-index: 100;
+      transform: translateY(-160%);
+      padding: .7rem 1rem;
+      color: #051018;
+      background: var(--cyan);
+      border-radius: 8px;
+    }
+    .skip-link:focus { transform: none; }
+
+    .wrap { width: min(1180px, calc(100% - 32px)); margin-inline: auto; }
+    .hero { padding: 72px 0 36px; }
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--cyan);
+      font-size: .78rem;
+      font-weight: 800;
+      letter-spacing: .17em;
+      text-transform: uppercase;
+    }
+    h1, h2, h3 { line-height: 1.16; }
+    h1 {
+      max-width: 900px;
+      margin: 0;
+      font-size: clamp(2.3rem, 7vw, 5.7rem);
+      letter-spacing: -.045em;
+    }
+    .hero-copy {
+      max-width: 820px;
+      margin: 22px 0;
+      color: #c3d4de;
+      font-size: clamp(1.02rem, 2.3vw, 1.3rem);
+    }
+    .chips, .toolbar, .legend, .id-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .chip, .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: .45rem .72rem;
+      color: #cfe0ea;
+      background: rgba(14, 31, 43, .8);
+      border: 1px solid #294455;
+      border-radius: 999px;
+      font-size: .86rem;
+    }
+    .chip::before, .legend i {
+      width: 8px;
+      height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      content: "";
+    }
+    .chip.warning::before { background: var(--amber); }
+    .chip.danger::before { background: var(--red); }
+
+    .hero-verdict {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 18px;
+      margin-top: 30px;
+    }
+    .verdict-main, .verdict-limit {
+      padding: 22px;
+      background: linear-gradient(145deg, rgba(18, 35, 50, .96), rgba(10, 23, 33, .96));
+      border: 1px solid #294455;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .verdict-main { border-left: 4px solid var(--amber); }
+    .verdict-limit { border-left: 4px solid var(--red); }
+    .verdict-main strong, .verdict-limit strong { display: block; margin-bottom: 6px; font-size: 1.1rem; }
+    .verdict-main p, .verdict-limit p { margin: 0; color: var(--muted); }
+
+    .sticky-nav {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 16, 24, .86);
+      border-block: 1px solid rgba(67, 102, 123, .45);
+      backdrop-filter: blur(16px);
+    }
+    .sticky-nav .wrap {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-block: 9px;
+      scrollbar-width: thin;
+    }
+    .sticky-nav a {
+      flex: 0 0 auto;
+      padding: .5rem .72rem;
+      color: #bcd0db;
+      text-decoration: none;
+      border-radius: 8px;
+      font-size: .86rem;
+    }
+    .sticky-nav a:hover, .sticky-nav a:focus-visible { color: white; background: #152a39; }
+
+    main { padding-block: 26px 90px; }
+    section { scroll-margin-top: 72px; margin-top: 70px; }
+    .section-head {
+      display: grid;
+      grid-template-columns: 1fr minmax(260px, .55fr);
+      gap: 26px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+    .section-head h2 { margin: 0; font-size: clamp(1.8rem, 4vw, 3.2rem); letter-spacing: -.025em; }
+    .section-head p { margin: 0; color: var(--muted); }
+    .kicker { display: block; margin-bottom: 8px; color: var(--cyan); font-size: .8rem; font-weight: 800; letter-spacing: .12em; }
+
+    .panel {
+      background: linear-gradient(150deg, rgba(15, 31, 44, .97), rgba(9, 22, 31, .97));
+      border: 1px solid #294253;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .panel-pad { padding: clamp(18px, 3vw, 30px); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .fact {
+      min-height: 165px;
+      padding: 20px;
+      background: #0c1b27;
+      border: 1px solid #263f50;
+      border-radius: 15px;
+    }
+    .fact .number { color: var(--cyan); font-size: 2rem; font-weight: 850; }
+    .fact h3 { margin: 4px 0 8px; font-size: 1rem; }
+    .fact p { margin: 0; color: var(--muted); font-size: .92rem; }
+
+    .alert {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: start;
+      margin: 18px 0;
+      padding: 16px 18px;
+      background: rgba(255, 200, 87, .08);
+      border: 1px solid rgba(255, 200, 87, .45);
+      border-radius: 13px;
+    }
+    .alert.danger { background: rgba(255, 93, 104, .08); border-color: rgba(255, 93, 104, .5); }
+    .alert.safe { background: rgba(83, 229, 163, .07); border-color: rgba(83, 229, 163, .4); }
+    .alert .icon { font-weight: 900; color: var(--amber); }
+    .alert.danger .icon { color: var(--red); }
+    .alert.safe .icon { color: var(--green); }
+    .alert strong { display: block; }
+    .alert p { margin: 3px 0 0; color: #bfd0d9; }
+
+    .toolbar { margin: 12px 0 18px; }
+    .segmented {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      background: #07131c;
+      border: 1px solid #294355;
+      border-radius: 12px;
+    }
+    .segmented button, .filter-button {
+      padding: .62rem .82rem;
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      cursor: pointer;
+      font-weight: 750;
+    }
+    .segmented button[aria-pressed="true"], .filter-button[aria-pressed="true"] {
+      color: #06121a;
+      background: var(--cyan);
+    }
+    .filter-button {
+      background: #122635;
+      border: 1px solid #2b4658;
+      font-size: .88rem;
+    }
+    button:focus-visible, [role="button"]:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+      outline: 3px solid rgba(83, 212, 255, .65);
+      outline-offset: 3px;
+    }
+
+    .state-console {
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 20px;
+      margin: 16px 0 20px;
+      padding: 18px;
+      background: #08151f;
+      border: 1px solid #294557;
+      border-radius: 14px;
+    }
+    .state-light {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 92px;
+      color: white;
+      background: #4d6f86;
+      border-radius: 10px;
+      font-weight: 900;
+      text-align: center;
+    }
+    body[data-test-state="motor"] .state-light { background: var(--amber); }
+    body[data-test-state="stand"] .state-light { color: white; background: var(--red); }
+    .state-console h3 { margin: 0 0 7px; }
+    .state-console p { margin: 0; color: var(--muted); }
+
+    .diagram-shell {
+      position: relative;
+      overflow: hidden;
+      padding: 12px;
+      background: #07131c;
+      border: 1px solid #244050;
+      border-radius: 15px;
+    }
+    .diagram-shell::after {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(83, 212, 255, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(83, 212, 255, .035) 1px, transparent 1px);
+      background-size: 28px 28px;
+      content: "";
+    }
+    .system-diagram { position: relative; z-index: 1; width: 100%; height: auto; min-width: 1100px; }
+    .diagram-scroll { overflow-x: auto; }
+    .system-diagram .node rect {
+      fill: #102432;
+      stroke: #3a586b;
+      stroke-width: 2;
+      rx: 12;
+    }
+    .system-diagram .node text { fill: #eff8fc; font-size: 14px; font-weight: 750; text-anchor: middle; }
+    .system-diagram .node .small { fill: #9cb3c1; font-size: 11px; font-weight: 600; }
+    .system-diagram .node { cursor: pointer; transition: filter .2s ease; }
+    .system-diagram .node:hover, .system-diagram .node.is-highlighted { filter: drop-shadow(0 0 9px rgba(83, 212, 255, .75)); }
+    .system-diagram .node.is-power rect { stroke: var(--power); }
+    .system-diagram .node.is-data rect { stroke: var(--data); }
+    .system-diagram .node.is-usb rect { stroke: var(--usb); }
+    .system-diagram .node.is-danger rect { stroke: var(--red); }
+    .flow {
+      fill: none;
+      stroke-width: 4;
+      stroke-linecap: round;
+      marker-end: url(#arrow-power);
+    }
+    .flow-power { stroke: var(--power); stroke-dasharray: 11 10; animation: dash 1.2s linear infinite; }
+    .flow-data { stroke: var(--data); stroke-width: 3; stroke-dasharray: 7 8; animation: dash 1.7s linear infinite; marker-end: url(#arrow-data); }
+    .flow-usb { stroke: var(--usb); stroke-width: 3; marker-end: url(#arrow-usb); }
+    .flow-control { stroke: #b3c3cc; stroke-width: 2; stroke-dasharray: 4 7; marker-end: url(#arrow-control); }
+    body[data-test-state="off"] .flow-power,
+    body[data-test-state="logic"] .flow-power { opacity: .14; animation-play-state: paused; }
+    body[data-test-state="logic"] .flow-logic-power { opacity: 1; animation-play-state: running; }
+    body[data-test-state="off"] .flow-data,
+    body[data-test-state="off"] .flow-usb { opacity: .14; animation-play-state: paused; }
+    .system-diagram .label { fill: #8da7b6; font-size: 12px; }
+    @keyframes dash { to { stroke-dashoffset: -42; } }
+
+    .legend { margin: 14px 0 4px; }
+    .legend i.power { background: var(--power); }
+    .legend i.usb { background: var(--usb); }
+    .legend i.data { background: var(--data); }
+    .legend i.control { background: #b3c3cc; }
+    .ground-map {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin: 18px 0;
+      padding: 16px;
+      color: #cde9e4;
+      background: #071a20;
+      border: 1px solid #2d5a57;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .ground-map span {
+      padding: .42rem .62rem;
+      background: #0b2830;
+      border: 1px solid #3c6965;
+      border-radius: 7px;
+    }
+    .precharge-map {
+      overflow-x: auto;
+      margin: 18px 0;
+      padding: 17px;
+      color: #e4edf2;
+      background: #07141e;
+      border: 1px solid #345265;
+      border-radius: 12px;
+      font: 700 .88rem/1.8 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre;
+    }
+
+    .calculator {
+      display: grid;
+      grid-template-columns: minmax(0, .9fr) minmax(320px, 1.1fr);
+      gap: 20px;
+    }
+    .control-stack { display: grid; gap: 14px; }
+    .number-control {
+      display: grid;
+      grid-template-columns: 1fr 122px;
+      gap: 12px;
+      align-items: center;
+      padding: 14px;
+      background: #0a1823;
+      border: 1px solid #264254;
+      border-radius: 12px;
+    }
+    .number-control label { font-weight: 750; }
+    .number-control small { display: block; color: var(--muted); font-weight: 500; }
+    .number-control input {
+      width: 100%;
+      padding: .62rem;
+      color: white;
+      background: #07121a;
+      border: 1px solid #35566a;
+      border-radius: 8px;
+    }
+    .gauge {
+      display: grid;
+      align-content: center;
+      min-height: 280px;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 50% 35%, rgba(83, 212, 255, .15), transparent 50%),
+        #091823;
+      border: 1px solid #2a4658;
+      border-radius: 15px;
+      text-align: center;
+    }
+    .gauge .power-value { font-size: clamp(3.3rem, 8vw, 6.5rem); font-weight: 900; line-height: 1; letter-spacing: -.06em; }
+    .gauge .power-value span { color: var(--cyan); font-size: .26em; letter-spacing: 0; }
+    .gauge .current-value { margin-top: 10px; color: #c8dae4; font-size: 1.15rem; }
+    .gauge-track {
+      overflow: hidden;
+      height: 9px;
+      margin: 24px 0 12px;
+      background: #1c3342;
+      border-radius: 99px;
+    }
+    .gauge-bar { width: 57.14%; height: 100%; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width .25s ease; }
+    .gauge-status { margin: 0; color: var(--muted); }
+    .gauge.is-danger { border-color: var(--red); box-shadow: inset 0 0 0 1px rgba(255, 93, 104, .25); }
+    .gauge.is-danger .power-value span, .gauge.is-danger .gauge-status { color: var(--red); }
+    .formula {
+      margin-top: 16px;
+      padding: 16px;
+      color: #c6d7e0;
+      background: #07141e;
+      border-left: 3px solid var(--cyan);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 13px 12px; border-bottom: 1px solid #29404f; text-align: left; vertical-align: top; }
+    th { color: #a9c0cd; font-size: .77rem; letter-spacing: .07em; text-transform: uppercase; }
+    tbody tr:hover { background: rgba(83, 212, 255, .035); }
+    .table-wrap { overflow-x: auto; }
+    .tag {
+      display: inline-block;
+      padding: .22rem .5rem;
+      border: 1px solid #3b596c;
+      border-radius: 999px;
+      white-space: nowrap;
+      font-size: .76rem;
+      font-weight: 800;
+    }
+    .tag.existing { color: var(--green); border-color: rgba(83, 229, 163, .5); }
+    .tag.buy { color: var(--cyan); border-color: rgba(83, 212, 255, .5); }
+    .tag.measure { color: var(--amber); border-color: rgba(255, 200, 87, .5); }
+    .tag.future { color: #c5a7ff; border-color: rgba(197, 167, 255, .5); }
+    tr.is-highlighted { background: rgba(83, 212, 255, .1); box-shadow: inset 3px 0 var(--cyan); }
+
+    .can-bus {
+      display: grid;
+      grid-template-columns: 170px 1fr 150px;
+      align-items: center;
+      gap: 12px;
+      margin: 14px 0;
+    }
+    .terminator, .bus-host {
+      padding: 16px;
+      background: #0b1d29;
+      border: 2px solid var(--data);
+      border-radius: 12px;
+      text-align: center;
+      font-weight: 800;
+    }
+    .linear-bus {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      padding-top: 18px;
+    }
+    .linear-bus::before {
+      position: absolute;
+      top: 5px;
+      right: 0;
+      left: 0;
+      height: 4px;
+      background: var(--data);
+      border-radius: 5px;
+      content: "";
+    }
+    .motor-node {
+      position: relative;
+      padding: 10px 4px;
+      color: #cce9e3;
+      background: #0d2630;
+      border: 1px solid #38645e;
+      border-radius: 8px;
+      text-align: center;
+      font-size: .76rem;
+    }
+    .motor-node::before {
+      position: absolute;
+      top: -13px;
+      left: 50%;
+      width: 2px;
+      height: 13px;
+      background: var(--data);
+      content: "";
+    }
+    .ohms {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .ohm-card {
+      padding: 15px;
+      background: #091923;
+      border: 1px solid #29485a;
+      border-radius: 11px;
+      text-align: center;
+    }
+    .ohm-card strong { display: block; color: var(--cyan); font-size: 1.4rem; }
+    .ohm-card.danger strong { color: var(--red); }
+    .id-chips span {
+      min-width: 34px;
+      padding: .3rem .55rem;
+      background: #0a2230;
+      border: 1px solid #2f5467;
+      border-radius: 7px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 800;
+    }
+
+    details {
+      margin: 12px 0;
+      background: #0a1924;
+      border: 1px solid #294354;
+      border-radius: 12px;
+    }
+    summary {
+      padding: 15px 17px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+    details > div { padding: 0 17px 17px; color: #bfd0da; }
+    details p:first-child { margin-top: 0; }
+
+    .bom-controls { margin-bottom: 14px; }
+    .bom-note { color: var(--muted); font-size: .9rem; }
+    [data-status][hidden] { display: none; }
+
+    .steps { display: grid; gap: 12px; counter-reset: stage; }
+    .step {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 14px;
+      padding: 17px;
+      background: #0a1a25;
+      border: 1px solid #294455;
+      border-radius: 13px;
+    }
+    .step input {
+      width: 22px;
+      height: 22px;
+      margin-top: 3px;
+      accent-color: var(--green);
+    }
+    .step:has(input:disabled) {
+      opacity: .72;
+      border-color: rgba(255, 93, 104, .55);
+      background: rgba(255, 93, 104, .055);
+    }
+    .step strong { display: block; }
+    .step p { margin: 3px 0 0; color: var(--muted); }
+    .progress-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .progress-track { overflow: hidden; height: 10px; margin-bottom: 20px; background: #1b3342; border-radius: 99px; }
+    .progress-bar { width: 0; height: 100%; background: var(--green); transition: width .25s ease; }
+
+    .media-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    figure { margin: 0; overflow: hidden; background: #0a1924; border: 1px solid #294454; border-radius: 14px; }
+    figure video, figure img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: #050b10; }
+    figure.portrait video, figure.portrait img { aspect-ratio: 4 / 5; object-fit: contain; }
+    figcaption { padding: 14px 16px; color: #b9cbd5; }
+    figcaption strong { display: block; color: white; }
+
+    .source-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 18px; padding: 0; list-style: none; }
+    .source-list a {
+      display: block;
+      height: 100%;
+      padding: 13px 15px;
+      color: #c8eefa;
+      background: #0a1a25;
+      border: 1px solid #294556;
+      border-radius: 10px;
+      text-decoration: none;
+    }
+    .source-list small { display: block; color: var(--muted); }
+
+    footer { padding: 32px 0 50px; color: #8da5b3; border-top: 1px solid #223846; }
+
+    @media (max-width: 820px) {
+      .hero-verdict, .section-head, .calculator, .grid-3, .grid-2, .media-grid { grid-template-columns: 1fr; }
+      .section-head { align-items: start; }
+      .can-bus { grid-template-columns: 1fr; }
+      .linear-bus { order: 2; }
+      .ohms { grid-template-columns: repeat(2, 1fr); }
+      .state-console { grid-template-columns: 1fr; }
+      .source-list { grid-template-columns: 1fr; }
+      .system-diagram { min-width: 1240px; }
+    }
+    @media (max-width: 520px) {
+      .wrap { width: min(100% - 20px, 1180px); }
+      .hero { padding-top: 45px; }
+      .panel-pad { padding: 15px; }
+      .number-control { grid-template-columns: 1fr; }
+      .ohms { grid-template-columns: 1fr; }
+      th, td { min-width: 120px; }
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+      .segmented button { min-width: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; }
+    }
+    @media print {
+      :root { color-scheme: light; }
+      body { color: #111; background: white; }
+      .sticky-nav, .toolbar, video { display: none !important; }
+      .panel, .fact, details, .step, figure, .source-list a { color: #111; background: white; box-shadow: none; break-inside: avoid; }
+      p, .fact p, .section-head p, .step p, figcaption, .bom-note { color: #333 !important; }
+      a { color: #064f79; }
+    }
+  </style>
+</head>
+<body data-test-state="off">
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Berkeley Humanoid Lite · 12-Actuator Lab Guide</p>
+      <h1>让电先按顺序走，<br>机器人再站起来。</h1>
+      <p class="hero-copy">
+        面向你当前已经装好的躯干与 12 电机下肢：第一版用 HOTA D6 Pro 的交流电源模式，
+        PC 保持原装适配器单独取电，两条腿各用一只 UCAN。多轮安全审查后，D6 阶段收紧为完全悬吊、
+        低能量单关节调试；吊带不能解决未受控的回生过压。
+      </p>
+      <div class="chips" aria-label="设计边界">
+        <span class="chip">当前：12 电机下肢</span>
+        <span class="chip warning">D6 AC：两通道合计铭牌输出 ≤ 200 W</span>
+        <span class="chip warning">当前：完全悬吊 / 单关节</span>
+        <span class="chip danger">锁定：脚接地 / 站立 / 行走</span>
+      </div>
+      <div class="hero-verdict">
+        <div class="verdict-main">
+          <strong>结论：D6 Pro 只用于完全悬吊、低能量单关节调试，不授权站立。</strong>
+          <p>脚接地、多关节同步和吊带卸载站立保持锁定，直到双向电源或制动斩波器、自动过压保护和最坏工况验证全部到位。</p>
+        </div>
+        <div class="verdict-limit">
+          <strong>最危险的不是平均功率，而是掉电与回生。</strong>
+          <p>减速回生可能先抬高母线再使 D6/ESC 保护关断；人工看到 25.2 V 后停机太迟，吊带也不能吸收电能。</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="sticky-nav" aria-label="页面目录">
+    <div class="wrap">
+      <a href="#verdict">边界</a>
+      <a href="#architecture">接线总图</a>
+      <a href="#calculator">D6 计算器</a>
+      <a href="#can">CAN 总线</a>
+      <a href="#bom">材料与工具</a>
+      <a href="#commissioning">调试流程</a>
+      <a href="#evidence">实物证据</a>
+      <a href="#sources">资料来源</a>
+    </div>
+  </nav>
+
+  <main id="main" class="wrap">
+    <div class="alert danger" style="margin-top:28px">
+      <span class="icon" aria-hidden="true">!</span>
+      <div>
+        <strong>这不是接线施工图、安全认证、真实状态监视器或上电许可。</strong>
+        <p>按钮和勾选只改变页面显示，不证明现场已经断电、接触器已断开、吊具合格或机器人可以动作。
+          任何接线与测试都需由具备相应能力的人员在现场复核。</p>
+      </div>
+    </div>
+    <section id="verdict">
+      <div class="section-head">
+        <div><span class="kicker">01 / OPERATING ENVELOPE</span><h2>先把“能用”说清楚</h2></div>
+        <p>D6 能输出电不等于能稳定吸收回生，也不等于能覆盖十二关节的站起峰值。吊带降低后果，但不会增加电源能力。</p>
+      </div>
+      <div class="grid-3">
+        <article class="fact">
+          <div class="number">200 W</div>
+          <h3>AC 供电铭牌输出上限</h3>
+          <p>CH1/CH2 合计不超过 200 W。22 V 时理论电流上限约 9.1 A；实际单通道连续能力先用非机器人负载验证。</p>
+        </article>
+        <article class="fact">
+          <div class="number">22.0 V</div>
+          <h3>第一版建议起点</h3>
+          <p>接近 6S 标称 22.2 V。25.2 V 是无过冲裕量的硬上界，达到即禁止；实际自动保护阈值必须更低。</p>
+        </article>
+        <article class="fact">
+          <div class="number">2 + 2</div>
+          <h3>UCAN 数量</h3>
+          <p>当前左右腿各 1 只，另 2 只留给未来双臂。先试现有一个 Hub，并验证 5 V 与枚举稳定；不盲目加第二个。</p>
+        </article>
+      </div>
+      <div class="alert danger">
+        <span class="icon" aria-hidden="true">STOP</span>
+        <div>
+          <strong>立即停止条件</strong>
+          <p>母线接近自动过压阈值；D6 折返、重启或黑屏；接触器抖动；CAN 错误持续增长；连接器、导线或 ESC 明显升温；
+            吊带松脱或不能独立承住机器人。</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture">
+      <div class="section-head">
+        <div><span class="kicker">02 / SYSTEM ARCHITECTURE</span><h2>电源与数据，分开看、一起接</h2></div>
+        <p>点击图中的设备可高亮材料表对应项。停机回路只切执行器母线；PC 单独取电以保留日志，但非隔离 UCAN 使其并非电气隔离。</p>
+      </div>
+      <div class="panel panel-pad">
+        <div class="toolbar" aria-label="架构与测试状态">
+          <div class="segmented" role="group" aria-label="供电架构">
+            <button type="button" data-architecture="ac" aria-controls="architecture-ac" aria-pressed="true">现在：D6 / AC</button>
+            <button type="button" data-architecture="battery" aria-controls="architecture-battery" aria-pressed="false">未来：6S 电池</button>
+          </div>
+          <div class="segmented" role="group" aria-label="所选测试视图">
+            <button type="button" data-state="off" aria-controls="state-console" aria-pressed="true">0 断电</button>
+            <button type="button" data-state="logic" aria-controls="state-console" aria-pressed="false">1 逻辑</button>
+            <button type="button" data-state="motor" aria-controls="state-console" aria-pressed="false">2 单关节</button>
+            <button type="button" data-state="stand" aria-controls="state-console" aria-pressed="false">3 站立锁定</button>
+          </div>
+        </div>
+
+        <div class="state-console" id="state-console" aria-live="polite">
+          <div class="state-light" id="state-indicator">SELECTED / 断电</div>
+          <div>
+            <h3 id="state-title">断电检查</h3>
+            <p id="state-copy">仅表示你选择了断电检查视图；必须现场验电后，才可做极性、连续性和终端检查。</p>
+          </div>
+        </div>
+
+        <div id="architecture-ac" data-architecture-panel="ac">
+          <div class="diagram-shell diagram-scroll" tabindex="0" role="region" aria-label="D6 架构图，可横向滚动">
+            <svg class="system-diagram" viewBox="0 0 1240 650" role="group" aria-labelledby="ac-title" aria-describedby="ac-desc">
+              <title id="ac-title">D6 交流调试阶段电源与 CAN 总图</title>
+              <desc id="ac-desc">交流电一路进入 D6 单通道，为左右腿公共动力母线供电；另一路进入 PC 原装适配器。PC 通过 USB Hub 连接左右腿两只 UCAN。</desc>
+              <defs>
+                <marker id="arrow-power" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ff8b52"/></marker>
+                <marker id="arrow-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#55d6be"/></marker>
+                <marker id="arrow-usb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#62a5ff"/></marker>
+                <marker id="arrow-control" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#b3c3cc"/></marker>
+              </defs>
+
+              <path class="flow flow-power" d="M185 105 H235"/>
+              <path class="flow flow-power" d="M425 105 H470"/>
+              <path class="flow flow-power" d="M690 105 H735"/>
+              <path class="flow flow-power" d="M895 105 H930 V67 H975"/>
+              <path class="flow flow-power" d="M895 105 H930 V172 H975"/>
+              <path class="flow flow-control" d="M580 265 V175"/>
+
+              <path class="flow flow-power flow-logic-power" d="M110 145 V417 H235"/>
+              <path class="flow flow-power flow-logic-power" d="M425 417 H465"/>
+              <path class="flow flow-usb" d="M615 417 H655"/>
+              <path class="flow flow-usb" d="M815 417 H855 V372 H890"/>
+              <path class="flow flow-usb" d="M815 417 H855 V477 H890"/>
+              <path class="flow flow-data" d="M1035 372 H1080"/>
+              <path class="flow flow-data" d="M1035 477 H1080"/>
+
+              <g class="node is-power" data-component="mains" tabindex="0" role="button" aria-label="交流市电和漏电保护">
+                <rect x="35" y="60" width="150" height="90"/>
+                <text x="110" y="96">AC 市电</text>
+                <text class="small" x="110" y="120">RCD / 接地插座</text>
+              </g>
+              <g class="node is-power" data-component="d6" tabindex="0" role="button" aria-label="HOTA D6 Pro 单通道">
+                <rect x="235" y="48" width="190" height="114"/>
+                <text x="330" y="87">HOTA D6 Pro</text>
+                <text class="small" x="330" y="112">单通道 · 图示 CH1 · 22 V</text>
+                <text class="small" x="330" y="134">AC 两通道合计铭牌 ≤200 W</text>
+              </g>
+              <g class="node is-danger" data-component="protection" tabindex="0" role="button" aria-label="直流保护和急停链">
+                <rect x="470" y="43" width="220" height="124"/>
+                <text x="580" y="76">直流保护链</text>
+                <text class="small" x="580" y="101">主保险 → DC 隔离</text>
+                <text class="small" x="580" y="124">预充支路 ∥ 常开主接触器</text>
+                <text class="small" x="580" y="147">复位不得自动重启</text>
+              </g>
+              <g class="node is-power" data-component="bus" tabindex="0" role="button" aria-label="有盖公共动力母线">
+                <rect x="735" y="55" width="160" height="100"/>
+                <text x="815" y="94">公共母线</text>
+                <text class="small" x="815" y="119">左 / 右腿分支保险</text>
+              </g>
+              <g class="node is-power" data-component="leg-power" tabindex="0" role="button" aria-label="左腿六个执行器">
+                <rect x="975" y="25" width="220" height="84"/>
+                <text x="1085" y="59">LEFT LEG · 6 ESC</text>
+                <text class="small" x="1085" y="82">独立分支保险 · 共用母线</text>
+              </g>
+              <g class="node is-power" data-component="leg-power" tabindex="0" role="button" aria-label="右腿六个执行器">
+                <rect x="975" y="130" width="220" height="84"/>
+                <text x="1085" y="164">RIGHT LEG · 6 ESC</text>
+                <text class="small" x="1085" y="187">独立分支保险 · 共用母线</text>
+              </g>
+              <g class="node is-danger" data-component="protection" tabindex="0" role="button" aria-label="硬接线急停">
+                <rect x="490" y="265" width="180" height="70"/>
+                <text x="580" y="294">原型停机回路</text>
+                <text class="small" x="580" y="317">非安全认证急停 / 非 STO</text>
+              </g>
+
+              <text class="label" x="38" y="387">PC 单独取电并继续记录，但不具备电气隔离</text>
+              <g class="node is-power" data-component="pc-power" tabindex="0" role="button" aria-label="PC 原装 12伏3安适配器">
+                <rect x="235" y="372" width="190" height="90"/>
+                <text x="330" y="407">PC 原装适配器</text>
+                <text class="small" x="330" y="432">12 V · 3 A · 中心正</text>
+              </g>
+              <g class="node is-usb" data-component="pc" tabindex="0" role="button" aria-label="机器人板载 PC">
+                <rect x="465" y="372" width="150" height="90"/>
+                <text x="540" y="407">板载 PC</text>
+                <text class="small" x="540" y="432">日志 / SocketCAN</text>
+              </g>
+              <g class="node is-usb" data-component="hub" tabindex="0" role="button" aria-label="联想四口 USB Hub">
+                <rect x="655" y="372" width="160" height="90"/>
+                <text x="735" y="407">Lenovo Hub</text>
+                <text class="small" x="735" y="432">当前只接 2 × UCAN</text>
+              </g>
+              <g class="node is-data" data-component="ucan" tabindex="0" role="button" aria-label="左腿 UCAN">
+                <rect x="890" y="337" width="145" height="70"/>
+                <text x="962" y="367">UCAN-L</text>
+                <text class="small" x="962" y="389">约 118 Ω</text>
+              </g>
+              <g class="node is-data" data-component="ucan" tabindex="0" role="button" aria-label="右腿 UCAN">
+                <rect x="890" y="442" width="145" height="70"/>
+                <text x="962" y="472">UCAN-R</text>
+                <text class="small" x="962" y="494">约 118 Ω</text>
+              </g>
+              <g class="node is-data" data-component="terminator" tabindex="0" role="button" aria-label="左腿线性 CAN 和远端终端">
+                <rect x="1080" y="327" width="125" height="90"/>
+                <text x="1142" y="361">LEFT CAN</text>
+                <text class="small" x="1142" y="384">线性 · 6 节点</text>
+                <text class="small" x="1142" y="402">远端 120 Ω</text>
+              </g>
+              <g class="node is-data" data-component="terminator" tabindex="0" role="button" aria-label="右腿线性 CAN 和远端终端">
+                <rect x="1080" y="432" width="125" height="90"/>
+                <text x="1142" y="466">RIGHT CAN</text>
+                <text class="small" x="1142" y="489">线性 · 6 节点</text>
+                <text class="small" x="1142" y="507">远端 120 Ω</text>
+              </g>
+              <text class="label" x="235" y="555">USB/CAN/ESC 地仍导通；粗动力负线松脱时细 CAN 地可能成为故障回流。</text>
+              <text class="label" x="235" y="580">D6 与电池永不并联。Type-C 辅助供电口在规格确认前保持空置。</text>
+              <text class="label" x="235" y="605">线缆和适配器贴永久标签：L-LEG / R-LEG；不要把 can0 / can1 当永久身份。</text>
+            </svg>
+          </div>
+        </div>
+
+        <div id="architecture-battery" data-architecture-panel="battery" hidden>
+          <div class="diagram-shell diagram-scroll" tabindex="0" role="region" aria-label="未来电池架构图，可横向滚动">
+            <svg class="system-diagram" viewBox="0 0 1240 570" role="group" aria-labelledby="bat-title" aria-describedby="bat-desc">
+              <title id="bat-title">未来 6S 电池运行与 D6 充电互斥架构</title>
+              <desc id="bat-desc">D6 只给断开机器人的 6S 电池充电；运行时电池经过互斥选择、保险、预充和接触器给公共母线及独立的 PC 稳压器供电。</desc>
+              <defs>
+                <marker id="bat-arrow-power" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff8b52"/></marker>
+                <marker id="bat-arrow-usb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#62a5ff"/></marker>
+              </defs>
+              <path class="flow flow-power" style="marker-end:url(#bat-arrow-power)" d="M185 90 H245"/>
+              <path class="flow flow-power" style="marker-end:url(#bat-arrow-power)" d="M425 90 H485"/>
+              <path class="flow flow-power" style="marker-end:url(#bat-arrow-power)" d="M665 90 H725"/>
+              <path class="flow flow-power" style="marker-end:url(#bat-arrow-power)" d="M895 90 H955"/>
+              <path class="flow flow-power" style="marker-end:url(#bat-arrow-power)" d="M575 145 V270"/>
+              <path class="flow flow-power" style="marker-end:url(#bat-arrow-power)" d="M705 315 H765"/>
+              <path class="flow flow-usb" style="marker-end:url(#bat-arrow-usb)" d="M935 315 H995"/>
+
+              <g class="node is-power" data-component="d6" tabindex="0" role="button" aria-label="D6 恢复为充电器">
+                <rect x="35" y="45" width="150" height="90"/>
+                <text x="110" y="80">D6 充电器</text>
+                <text class="small" x="110" y="105">只在机器人断开时</text>
+              </g>
+              <g class="node is-danger" data-component="battery" tabindex="0" role="button" aria-label="互斥连接器">
+                <rect x="245" y="38" width="180" height="104"/>
+                <text x="335" y="73">互斥连接</text>
+                <text class="small" x="335" y="98">充电 / 运行不能同时</text>
+                <text class="small" x="335" y="119">断开先于接通</text>
+              </g>
+              <g class="node is-power" data-component="battery" tabindex="0" role="button" aria-label="6S 电池">
+                <rect x="485" y="38" width="180" height="104"/>
+                <text x="575" y="73">6S LiPo</text>
+                <text class="small" x="575" y="98">22.2 V 标称</text>
+                <text class="small" x="575" y="119">25.2 V 满充</text>
+              </g>
+              <g class="node is-danger" data-component="protection" tabindex="0" role="button" aria-label="电池主保护链">
+                <rect x="725" y="31" width="170" height="118"/>
+                <text x="810" y="67">电池保护链</text>
+                <text class="small" x="810" y="92">主保险 · 隔离</text>
+                <text class="small" x="810" y="113">预充支路 ∥ 接触器</text>
+                <text class="small" x="810" y="132">回生能力按实测</text>
+              </g>
+              <g class="node is-power" data-component="bus" tabindex="0" role="button" aria-label="公共动力母线和四肢分支">
+                <rect x="955" y="38" width="220" height="104"/>
+                <text x="1065" y="73">公共动力母线</text>
+                <text class="small" x="1065" y="98">腿 + 未来双臂</text>
+                <text class="small" x="1065" y="119">每次降线径处加保险</text>
+              </g>
+
+              <g class="node is-power" data-component="dc-dc" tabindex="0" role="button" aria-label="24伏转12伏稳压器">
+                <rect x="445" y="270" width="260" height="90"/>
+                <text x="575" y="305">独立保险 → 24→12 V DC/DC</text>
+                <text class="small" x="575" y="330">建议 ≥ 5 A / 60 W，中心正</text>
+              </g>
+              <g class="node is-usb" data-component="pc" tabindex="0" role="button" aria-label="板载 PC">
+                <rect x="765" y="270" width="170" height="90"/>
+                <text x="850" y="305">板载 PC</text>
+                <text class="small" x="850" y="330">12 V 稳压输入</text>
+              </g>
+              <g class="node is-usb" data-component="hub" tabindex="0" role="button" aria-label="Hub 和四只 UCAN">
+                <rect x="995" y="260" width="180" height="110"/>
+                <text x="1085" y="298">Hub → 4 × UCAN</text>
+                <text class="small" x="1085" y="323">辅助 5 V 先验规格</text>
+                <text class="small" x="1085" y="345">不稳定则分两主机端口</text>
+              </g>
+              <text class="label" x="245" y="430">电池接入后故障电流远高于 D6：保险、接触器、母线和连接器必须重新按电池实测与分断能力选型。</text>
+              <text class="label" x="245" y="458">满电电池对回生的吸收余量更小；不能把“电池能吸收”当作无条件保证。</text>
+              <text class="label" x="245" y="486">D6 只恢复充电器角色，不与运行母线并联，也不作为在线 UPS。</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="legend" aria-label="线路图图例">
+          <span><i class="power"></i>动力 / 电源</span>
+          <span><i class="usb"></i>USB</span>
+          <span><i class="data"></i>CANH / CANL / GND</span>
+          <span><i class="control"></i>急停控制</span>
+        </div>
+        <div class="precharge-map" role="img" aria-label="预充支路与主接触器并联示意">+22 V ─ 主保险 ─ DC 隔离 ─┬─ [预充电阻 + 预充继电器] ─┬─ 母线
+                              └─ [常开主接触器] ───────────┘
+
+顺序：开始预充 → 母线在规定时间达到规定阈值 → 合主接触器 → 退出预充
+失败：预充超时 / 电压异常 → 禁止主接触器合闸</div>
+        <div class="grid-2">
+          <article class="fact">
+            <h3>十二块 ESC 的 DC 输入是并联</h3>
+            <p>公共 DC+ / DC− 经左右腿分支保险送到每块 ESC；绝不能把十二块板串联。每块 ESC 的三相线只接自己的电机，
+              不能接入母线或与其他电机相线并接。</p>
+          </article>
+          <article class="fact">
+            <h3>CAN 是另一套线性线束</h3>
+            <p>每腿 CANH/CANL/GND 沿六个节点顺序通过，只有物理两端终端。CAN GND 是参考路径，
+              不能替代任一 ESC 的粗 DC− 动力线。</p>
+          </article>
+        </div>
+        <div class="alert danger">
+          <span class="icon" aria-hidden="true">!</span>
+          <div><strong>原型停机回路不是安全认证急停或 STO。</strong><p>线圈失电不证明主触点已断开。
+            必须监测辅助触点，并验证母线在规定时间内降到现场定义的安全阈值；接触器声音不能作为验收。</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="calculator">
+      <div class="section-head">
+        <div><span class="kicker">03 / D6 POWER BUDGET</span><h2>界面能设多少，不等于单通道能持续给多少</h2></div>
+        <p>本计算器只显示铭牌约束下的理论上限，不保证 D6 单通道连续输出，也不模拟折返、回生或浪涌。</p>
+      </div>
+      <div class="panel panel-pad calculator">
+        <div class="control-stack">
+          <div class="number-control">
+            <label for="voltage">输出电压 V<small>本页输入范围不代表 D6 的最小电压</small></label>
+            <input id="voltage" type="number" min="1" max="29" step="0.1" value="22.0" inputmode="decimal" required
+              aria-describedby="input-constraints" aria-invalid="false">
+          </div>
+          <div class="number-control">
+            <label for="current-limit">电流设置 A<small>用户视频显示 1.0–15.0 A</small></label>
+            <input id="current-limit" type="number" min="1" max="15" step="0.1" value="15.0" inputmode="decimal" required
+              aria-describedby="input-constraints" aria-invalid="false">
+          </div>
+          <div class="number-control">
+            <label for="power-setting">功率设置 W<small>用户视频显示 40–350 W</small></label>
+            <input id="power-setting" type="number" min="40" max="350" step="10" value="350" inputmode="numeric" required
+              aria-describedby="input-constraints" aria-invalid="false">
+          </div>
+          <p id="input-constraints" class="bom-note">页面输入：1–29 V（0.1 V 步进）、1–15 A（0.1 A 步进）、
+            40–350 W（10 W 步进）。低于确认的 3S 范围或达到 25.2 V 均不代表可用。</p>
+          <div class="formula">理论上限 = min（电压 × 电流设置，功率设置，AC 供电两通道合计铭牌 200 W）</div>
+          <div class="alert">
+            <span class="icon" aria-hidden="true">i</span>
+            <div><strong>19.8 V 不是最小值</strong><p>视频只证明当时从 19.8 V 开始向上调；页面不会把它写成 D6 电压下限。</p></div>
+          </div>
+        </div>
+        <div class="gauge" id="power-gauge" aria-live="polite">
+          <div class="power-value"><b id="available-power">200</b><span> W 理论上限</span></div>
+          <div class="current-value">在 <b id="selected-voltage">22.0</b> V 下理论约 <b id="available-current">9.1</b> A</div>
+          <div class="gauge-track" aria-hidden="true"><div class="gauge-bar" id="power-bar"></div></div>
+          <p class="gauge-status"><strong id="power-bottleneck">理论瓶颈：AC 供电铭牌上限 200 W</strong><br><span id="voltage-status">22.0 V 位于建议调试区间。</span></p>
+        </div>
+      </div>
+      <div class="table-wrap panel" style="margin-top:18px">
+        <table>
+          <thead><tr><th>母线电压</th><th>200 W 理论电流</th><th>判定</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td>&lt;11.1 V</td><td>—</td><td><span class="tag future" style="color:var(--red);border-color:var(--red)">不支持</span></td><td>低于本页由“3S–6S”规格确认的范围，不能被计算器标成正常。</td></tr>
+            <tr><td>11.1 V</td><td>18.0 A</td><td><span class="tag measure">规格下界参考</span></td><td>3S 标称参考；仍受 D6 15 A 设置限制，不是本机器人建议电压。</td></tr>
+            <tr><td>22.0 V</td><td>9.1 A</td><td><span class="tag existing">建议起点</span></td><td>接近 6S 标称值，仍需从低电流、单支路开始。</td></tr>
+            <tr><td>22.2 V</td><td>9.0 A</td><td><span class="tag existing">6S 标称</span></td><td>原机器人电池的标称电压。</td></tr>
+            <tr><td>24.0 V</td><td>8.3 A</td><td><span class="tag measure">提高警惕</span></td><td>仍低于 25.2 V，但回生裕量变小。</td></tr>
+            <tr><td>25.2 V</td><td>7.9 A</td><td><span class="tag future" style="color:var(--red);border-color:var(--red)">禁止</span></td><td>无过冲与测量误差裕量的硬上界；实际自动保护阈值必须更低。</td></tr>
+            <tr><td>29.0 V</td><td>6.9 A</td><td><span class="tag future" style="color:var(--red);border-color:var(--red)">禁止</span></td><td>超过 6S 满充上界；60 V MOSFET 并不等于允许 29 V 母线。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-3" style="margin-top:18px">
+        <article class="fact"><h3>静止也耗电</h3><p>关节保持转矩会产生铜损；负载越大，电流和温升越高。吊带要承担大部分重量，而不是只防倒。</p></article>
+        <article class="fact"><h3>站立当前锁定</h3><p>脚接地会引入多关节同步修正和不可预期减速；吊带降低跌倒后果，但不能给回生能量提供去路。</p></article>
+        <article class="fact"><h3>减速会回生</h3><p>B-G431B-ESC1 支持主动制动；D6 未确认能吸收反向能量，所以必须先有自动能量吸收与过压保护。</p></article>
+      </div>
+    </section>
+
+    <section id="can">
+      <div class="section-head">
+        <div><span class="kicker">04 / CAN TOPOLOGY</span><h2>每条腿一条线，只有两个终端</h2></div>
+        <p>终端位置按物理线缆两端决定，不按 CAN ID 大小决定。第一版使用外置远端 120 Ω，不改 Recoil 固件。</p>
+      </div>
+      <div class="panel panel-pad">
+        <h3>左腿与右腿结构相同</h3>
+        <div class="can-bus" aria-label="每腿 CAN 线性拓扑示意">
+          <div class="bus-host">UCAN<br><small>约 118 Ω</small></div>
+          <div class="linear-bus">
+            <span class="motor-node">物理节点 1</span><span class="motor-node">节点 2</span>
+            <span class="motor-node">节点 3</span><span class="motor-node">节点 4</span>
+            <span class="motor-node">节点 5</span><span class="motor-node">物理节点 6</span>
+          </div>
+          <div class="terminator">远端插头<br><small>120 Ω ±1%</small></div>
+        </div>
+        <p class="bom-note">CANH/CANL 沿整条腿保持双绞；支线越短越好，优先不超过 0.3 m。另带 CAN GND
+          作为参考，但电机负载回流必须走独立粗负线。</p>
+        <div class="ground-map" role="img" aria-label="现有非隔离接地路径">
+          <span>PC USB GND</span> ↔ <span>Hub GND</span> ↔ <span>UCAN GND</span> ↔
+          <span>CAN GND</span> ↔ <span>ESC GND / DC−</span> ↔ <span>公共动力负母线</span>
+        </div>
+        <div class="alert danger">
+          <span class="icon" aria-hidden="true">!</span>
+          <div><strong>PC 单独取电 ≠ 电气隔离。</strong><p>两只 UCAN 非隔离，左右腿经 USB/PC 与公共动力负线形成并联参考地路径。
+            运行时禁止额外连接 ESC 调试 USB，也不能随意新增屏蔽层或 PE 接地点；无法画清接地路径时改用明确额定的隔离 CAN。</p></div>
+        </div>
+
+        <div class="ohms" aria-label="CANH 到 CANL 电阻判读">
+          <div class="ohm-card"><strong>≈ 60 Ω</strong>两个终端，预期</div>
+          <div class="ohm-card danger"><strong>≈ 120 Ω</strong>大致只有一个</div>
+          <div class="ohm-card danger"><strong>≈ 40 Ω</strong>大致有三个</div>
+          <div class="ohm-card danger"><strong>≈ 30 Ω</strong>大致有四个</div>
+          <div class="ohm-card danger"><strong>OL / 很大</strong>无终端或断线</div>
+          <div class="ohm-card danger"><strong>≈ 0 Ω</strong>CANH–CANL 短路</div>
+        </div>
+        <div class="alert">
+          <span class="icon" aria-hidden="true">!</span>
+          <div>
+            <strong>约 60 Ω 只证明有两个并联电阻，不证明它们位于物理两端。</strong>
+            <p>先把 UCAN 的 USB 线拔掉但保留其 CANH/CANL/GND 插头，单独确认 UCAN 端约 118 Ω；再接远端
+              120 Ω 并等待读数稳定，整线应约 59.5 Ω。移除电池、D6、ESC 调试 USB 和其他外部供电并放电；
+              不能在带电线路上使用电阻档，也不能为追求 60 Ω 盲目追加电阻。</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <article class="fact">
+            <h3>当前 12 电机映射</h3>
+            <p><strong>L-LEG / 本次启动观测为 can0</strong></p>
+            <div class="id-chips" aria-label="左腿 CAN ID"><span>1</span><span>3</span><span>5</span><span>7</span><span>11</span><span>13</span></div>
+            <p style="margin-top:12px"><strong>R-LEG / 本次启动观测为 can1</strong></p>
+            <div class="id-chips" aria-label="右腿 CAN ID"><span>2</span><span>4</span><span>6</span><span>8</span><span>12</span><span>14</span></div>
+          </article>
+          <article class="fact">
+            <h3>未来完整四肢映射</h3>
+            <p><strong>L-ARM</strong> IDs 1,3,5,7,9；<strong>R-ARM</strong> IDs 2,4,6,8,10。</p>
+            <p><strong>L-LEG</strong> IDs 1,3,5,7,11,13；<strong>R-LEG</strong> IDs 2,4,6,8,12,14。</p>
+            <p>仓库完整配置意图常写为 can0/1=双臂、can2/3=双腿，但 Linux 编号会随枚举变化。首次动力命令前，
+              用序列号或 USB 物理路径建立稳定名称，并在每次启动逐一验证“接口—肢体”；贴标不能替代验证。</p>
+          </article>
+        </div>
+
+        <details>
+          <summary>为什么不直接打开每块电机板的终端？</summary>
+          <div>
+            <p>B-G431B-ESC1 有固件控制的板载 120 Ω，但 Recoil 默认让 <code>CAN_TERM</code> 保持 LOW，也没有现成的运行时开关命令。
+              若把“终端开启版”固件刷到全部六块板，就会产生六个终端，严重加载总线。</p>
+            <p>第一版在物理最远端使用被动 120 Ω 插头，既不用维护第二套固件，又能在全断电时得到约 60 Ω 的可重复验收值。
+              但 60 Ω 只验收两个无源终端，不能发现未知固件在上电后打开板载终端。首次单 ESC/单关节上电前，
+              确认全部 12 块使用一致、未修改的 Recoil 镜像；上电后观察波形或 CAN 错误，异常立即停止。</p>
+          </div>
+        </details>
+        <details>
+          <summary>Hub 的 Type-C 供电口现在要不要接？</summary>
+          <div>
+            <p>先不接。当前两只 UCAN 由 PC 的 USB 总线供电，CAN 带宽也远低于 USB 3.0。用户截图没有证明辅助口的输入额定、
+              附送电源或反向供电保护，绝不能把 PC 的 12 V 适配器接入该口。</p>
+            <p>未来四只 UCAN 若出现掉线，先分别接 PC 的两个根端口；只有确认 Hub 明确接受受控 5 V、不会反灌主机后，
+              才使用辅助供电或换成规格完整的有源 Hub。拆分主机端口只改善供电裕量，非隔离 UCAN 仍然共地，
+              辅助电源负端也会进入这张地网。</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section id="bom">
+      <div class="section-head">
+        <div><span class="kicker">05 / BILL OF MATERIALS</span><h2>买什么、先别买什么</h2></div>
+        <p>“实测后定额”不是遗漏：保险、接触器、预充和未来电池主干如果现在凭猜测定值，反而最危险。</p>
+      </div>
+      <div class="panel panel-pad">
+        <div class="toolbar bom-controls" role="group" aria-label="材料筛选">
+          <button class="filter-button" type="button" data-bom-filter="all" aria-controls="bom-table" aria-pressed="true">全部</button>
+          <button class="filter-button" type="button" data-bom-filter="existing" aria-controls="bom-table" aria-pressed="false">已有</button>
+          <button class="filter-button" type="button" data-bom-filter="buy" aria-controls="bom-table" aria-pressed="false">现在准备</button>
+          <button class="filter-button" type="button" data-bom-filter="measure" aria-controls="bom-table" aria-pressed="false">实测后定额</button>
+          <button class="filter-button" type="button" data-bom-filter="future" aria-controls="bom-table" aria-pressed="false">未来电池</button>
+        </div>
+        <div class="table-wrap">
+          <table id="bom-table">
+            <thead><tr><th>状态</th><th>系统</th><th>材料 / 工具</th><th>建议数量与规格</th><th>用途与限制</th></tr></thead>
+            <tbody>
+              <tr data-status="existing" data-component="d6"><td><span class="tag existing">已有</span></td><td>电源</td><td>HOTA D6 Pro</td><td>1 台；CH1/CH2 任选一个通道</td><td>AC 供电两通道合计铭牌输出 ≤200 W；先用非机器人负载验证单通道；不与电池并联。</td></tr>
+              <tr data-status="existing" data-component="pc-power"><td><span class="tag existing">已有</span></td><td>PC</td><td>原装 AC/DC 适配器</td><td>12 V / 3 A，中心正，1 只</td><td>交流阶段给 PC 单独取电；通过非隔离 UCAN 仍与 ESC/DC− 导通。</td></tr>
+              <tr data-status="existing" data-component="hub"><td><span class="tag existing">已有</span></td><td>USB</td><td>Lenovo 4 口 USB 3.0 Hub</td><td>当前试用 1 只</td><td>先接两只 UCAN并验证 5 V/枚举稳定；Type-C 辅助口暂不供电。</td></tr>
+              <tr data-status="existing" data-component="leg-power"><td><span class="tag existing">已有</span></td><td>执行器</td><td>ST B-G431B-ESC1 + Recoil</td><td>12 块</td><td>按 3S–6S 使用；40 A 相电流峰值不能用于母线选型。</td></tr>
+              <tr data-status="buy" data-component="ucan"><td><span class="tag buy">目标数量</span></td><td>CAN</td><td>FYSETC UCAN V1.0</td><td>总共 4 只；现在启用 2 只</td><td>左右腿各一只，另两只留双臂；非隔离、默认约 118 Ω；按序列号/USB路径固定身份。</td></tr>
+              <tr data-status="buy" data-component="terminator"><td><span class="tag buy">现在准备</span></td><td>CAN</td><td>可拔插 120 Ω 远端终端</td><td>现在 2 只；完整四肢 4 只</td><td>120 Ω ±1%，直接跨 CANH/CANL，装在物理最远端。</td></tr>
+              <tr data-status="buy" data-component="can-cable"><td><span class="tag buy">现在准备</span></td><td>CAN</td><td>柔性 120 Ω CAN 电缆</td><td>两腿实测路径 × 1.2</td><td>CANH/CANL 双绞并带 GND；活动处应力释放，支线优先 ≤0.3 m。</td></tr>
+              <tr data-status="buy" data-component="bus"><td><span class="tag buy">现在准备</span></td><td>动力</td><td>14 AWG 红/黑多股硅胶线</td><td>当前路径 × 1.2</td><td>沿用 Berkeley 执行器动力线做法；未来电池主干必须重新按实测选型。</td></tr>
+              <tr data-status="buy" data-component="bus"><td><span class="tag buy">现在准备</span></td><td>动力</td><td>有绝缘盖的分配块 / 母线</td><td>1 套，至少左右腿两路</td><td>禁止裸露螺柱；端子需防松、标极性并做应力释放。</td></tr>
+              <tr data-status="buy" data-component="protection"><td><span class="tag buy">现在准备</span></td><td>保护</td><td>DC 主保险座 + 腿分支保险座</td><td>主路 1、分支 2</td><td>额定至少覆盖 30 VDC，并有明确直流分断能力；每次线径下降处保护。</td></tr>
+              <tr data-status="measure" data-component="protection"><td><span class="tag measure">不得凭猜测上电</span></td><td>保护</td><td>主路与分支保险芯</td><td>由测试数据和时间—电流曲线选择</td><td>同时满足导线/连接器载流量、故障电流、I²t、最高回生电压与直流分断；主保险靠源端，分支保险靠分支起点。</td></tr>
+              <tr data-status="buy" data-component="protection"><td><span class="tag buy">现在准备</span></td><td>保护</td><td>DC 隔离开关</td><td>1 只，≥30 VDC</td><td>负责可见隔离；普通 XT 接头若无负载分断额定，不能带载插拔。</td></tr>
+              <tr data-status="measure" data-component="protection"><td><span class="tag measure">原型停机保护</span></td><td>停机</td><td>常开 DC 接触器 + 正开式 NC 回路 + 独立复位</td><td>1 套</td><td>监测辅助触点和母线放电；不是安全认证急停/STO，线圈声音不算验收。</td></tr>
+              <tr data-status="measure" data-component="protection"><td><span class="tag measure">实测后定额</span></td><td>上电</td><td>跨主接触器的预充支路 + 泄放</td><td>电阻、预充继电器、指示各 1</td><td>达到阈值才合主接触器并退出预充；超时锁定。按总输入电容、时间和脉冲能量确定。</td></tr>
+              <tr data-status="buy" data-component="connectors"><td><span class="tag buy">按线束清点</span></td><td>线束</td><td>XT60 主路、XT30 分支、热缩管、线号、固定夹</td><td>实物清点后加 20% 余量</td><td>正负极防呆、焊点全覆盖；移动线束不能靠焊点承受拉力。</td></tr>
+              <tr data-status="buy" data-component="tools"><td><span class="tag buy">工具</span></td><td>装配</td><td>60–100 W 温控烙铁、大热容量焊头、剥线钳、热风</td><td>各 1</td><td>用于 14 AWG 与 XT 接头；端子排用匹配压线钳和冷压端头，不给螺钉压裸散丝。</td></tr>
+              <tr data-status="buy" data-component="meter"><td><span class="tag buy">测试前必备</span></td><td>测量</td><td>带保险万用表</td><td>1 只</td><td>极性、电阻、母线电压；严禁把电流档直接跨接母线。</td></tr>
+              <tr data-status="buy" data-component="meter"><td><span class="tag buy">站立前必备</span></td><td>测量</td><td>可记录峰值/RMS 的直流钳表或隔离分流记录器</td><td>1 套</td><td>测全母线与每腿稳态、峰值；D6 屏幕刷新不足以捕捉瞬态。</td></tr>
+              <tr data-status="buy" data-component="meter"><td><span class="tag buy">站立前必备</span></td><td>测量</td><td>热像仪或接触式温度探头</td><td>1 只</td><td>复核线缆、保险座、端子、接触器和 ESC 温升。</td></tr>
+              <tr data-status="measure" data-component="meter"><td><span class="tag measure">回生验证</span></td><td>测量</td><td>示波器 + 合适的差分/隔离探头</td><td>借用或准备 1 套</td><td>捕捉减速与急停母线过压；普通接地探头不能随意夹到浮动动力节点。</td></tr>
+              <tr data-status="measure" data-component="regen"><td><span class="tag measure">解除站立锁定前</span></td><td>回生</td><td>双向电源或制动斩波器 + 自动过压停机</td><td>按最坏回生峰值与能量选型</td><td>D6 阶段缺少它就只做完全悬吊单关节；人工观察或 TVS 不能替代自动能量处理。</td></tr>
+              <tr data-status="measure" data-component="rigging"><td><span class="tag measure">解除站立锁定前</span></td><td>机械</td><td>有可核验 WLL 的吊机/吊带/锚点、二次防坠、载荷计</td><td>各 1 套</td><td>全过程可独立承重并持续绷紧；写明脚端最大载荷，跌落和夹伤包络内禁止人员。</td></tr>
+              <tr data-status="future" data-component="battery"><td><span class="tag future">未来电池</span></td><td>电源</td><td>6S LiPo 与专用防火存放</td><td>22.2 V 标称、25.2 V 满充</td><td>容量、倍率和连接器按实测峰值选择；D6 仅在机器人断开时充电。</td></tr>
+              <tr data-status="future" data-component="dc-dc"><td><span class="tag future">未来电池</span></td><td>PC</td><td>24→12 V 稳压 DC/DC</td><td>建议 ≥5 A / 60 W，1 只</td><td>独立保险、中心正；先验证纹波、掉电保持和 PC 峰值，再替换原装适配器。</td></tr>
+              <tr data-status="future" data-component="hub"><td><span class="tag future">条件采购</span></td><td>USB</td><td>规格完整的 5 V 有源 Hub 或第二根主机根端口</td><td>只有四 UCAN 不稳定时</td><td>先测现有四口 Hub；不要为了“以后可能需要”提前堆第二只 Hub。</td></tr>
+              <tr data-status="future" data-component="regen"><td><span class="tag future">电池阶段复核</span></td><td>回生</td><td>制动斩波器 / 能量吸收复核</td><td>按峰值电压、电流、能量选型</td><td>TVS 只能钳短尖峰，不能替代持续能量吸收；满电电池也不保证有吸收余量。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="bom-note">WAGO 可用于固定在台架上的临时排查，但不作为机器人活动线束的永久母线。永久连接采用有额定、
+          有绝缘盖、可应力释放的压接/螺接或正确焊接方案。</p>
+      </div>
+    </section>
+
+    <section id="commissioning">
+      <div class="section-head">
+        <div><span class="kicker">06 / COMMISSIONING GATES</span><h2>逐项核对；勾选不等于现场已安全</h2></div>
+        <p>这是一份人工备忘，不会读取传感器、连接 CAN 或验证真实互锁。当前 D6 路线只有前 9 项可执行，后三项保持锁定。</p>
+      </div>
+      <div class="panel panel-pad">
+        <div class="alert danger" style="margin-top:0">
+          <span class="icon" aria-hidden="true">!</span>
+          <div><strong>按钮、清单和绿色进度条都不是上电许可。</strong><p>每一项都要由现场人员使用合适仪表验证并记录；
+            刷新页面会清空勾选。PC 重新接通后，还要确认没有遗留运动命令。</p></div>
+        </div>
+        <div class="progress-head"><strong>D6 单关节阶段备忘进度</strong><span id="check-progress" aria-live="polite">0 / 9</span></div>
+        <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="check-progress-bar"></div></div>
+        <div class="steps">
+          <label class="step"><input type="checkbox" data-check><span><strong>1. 吊具和禁入区</strong><p>吊机、吊带、锚点 WLL 可核验，设独立二次防坠并持续绷紧；机器人下方、跌落与夹伤包络内无人。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>2. 全部断开并验电</strong><p>断开 D6、PC 适配器、Hub、UCAN USB、电池和全部 ESC 调试 USB；等待泄放并用合适仪表确认母线无电。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>3. 极性、短路与接地路径</strong><p>逐段核对动力正负、低阻负母线和等电位连续性；画清 PC USB GND→UCAN→ESC/DC−，无额外 PE/屏蔽地。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>4. 两阶段 CAN 终端检查</strong><p>UCAN 拔 USB 但保留 CAN 插头：先测 UCAN 约 118 Ω，再接远端 120 Ω测整线约59.5 Ω；不盲目加电阻。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>5. 仅上 PC 逻辑电</strong><p>动力母线物理断开；验证 Hub 5 V/枚举稳定，建立稳定 UCAN 名称并逐一核对左右腿；禁止接 ESC 调试 USB。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>6. 验证原型停机回路</strong><p>用安全指示负载验证 NC 回路、独立复位、主触点辅助反馈和母线按规定时间放电；声音不算断开证明，方案非 STO。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>7. D6 先接非机器人负载</strong><p>约 22 V 单通道验证连续输出、折返、保护恢复和温升；两通道合计 200 W 铭牌不是单通道保证。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>8. 一个 ESC，只启动不运动</strong><p>从 1 A/40 W 级开始，经“预充支路→阈值→主接触器→退出预充”上电；确认极性、空载电流和无遗留命令。</p></span></label>
+          <label class="step"><input type="checkbox" data-check><span><strong>9. 完全悬吊、低能量单关节</strong><p>只启用一个关节，保守限制速度/加速度/转矩；记录母线过冲、峰值/RMS、CAN错误与温升，出现异常立即回退。</p></span></label>
+          <label class="step"><input type="checkbox" data-check disabled><span><strong>10. 锁定：回生能量与自动过压保护</strong><p>只有经最坏工况验证的双向电源或制动斩波器和自动过压停机到位后，才能在新版方案中解除。</p></span></label>
+          <label class="step"><input type="checkbox" data-check disabled><span><strong>11. 锁定：同步多关节</strong><p>D6 当前方案禁止单腿/双腿同步动作和高能量减速；单关节通过不能推导多关节安全。</p></span></label>
+          <label class="step"><input type="checkbox" data-check disabled><span><strong>12. 锁定：脚接地与站立</strong><p>吊带不吸收回生。还需可核验 WLL、二次防坠、载荷计、脚端载荷上限和新的现场风险复核；不行走、不自由站立。</p></span></label>
+        </div>
+      </div>
+      <div class="alert danger">
+        <span class="icon" aria-hidden="true">NO</span>
+        <div><strong>D6 当前阶段明确禁止</strong><p>脚接地、站立、同步多关节、软件急停替代硬件停机、无人值守、行走、
+          快速落腿、带电改线、运行时连接 ESC 调试 USB、D6 两通道并联、D6 与电池并联、万用表电流档跨母线。</p></div>
+      </div>
+    </section>
+
+    <section id="evidence">
+      <div class="section-head">
+        <div><span class="kicker">07 / YOUR HARDWARE</span><h2>实物与铭牌，作为证据而不是指令</h2></div>
+        <p>以下媒体只用于确认机器人装配状态、D6 可调画面、PC 适配器铭牌和 Hub 商品参数；其中出现的摆放或接线不自动视为推荐做法。</p>
+      </div>
+      <div class="media-grid">
+        <figure class="portrait">
+          <video controls preload="metadata" playsinline poster="assets/power_can/robot_poster.jpg">
+            <source src="assets/power_can/robot_walkthrough.mp4" type="video/mp4">
+            <track src="assets/power_can/robot_captions.vtt" kind="captions" srclang="zh" label="中文画面说明" default>
+            你的浏览器不支持 MP4 视频。
+          </video>
+          <figcaption><strong>已组装的下肢与躯干</strong>视频确认当前为 12 电机下肢、板载 PC 和外部支撑结构。视频中的松散接头需要在动力上电前固定并绝缘。</figcaption>
+        </figure>
+        <figure class="portrait">
+          <video controls preload="metadata" playsinline poster="assets/power_can/d6_poster.jpg">
+            <source src="assets/power_can/d6_power_mode.mp4" type="video/mp4">
+            <track src="assets/power_can/d6_captions.vtt" kind="captions" srclang="zh" label="中文画面说明" default>
+            你的浏览器不支持 MP4 视频。
+          </video>
+          <figcaption><strong>D6 Pro 电源模式画面</strong>画面显示电流 1.0–15.0 A、功率 40–350 W；19.8 V 是拍摄时的起始值，不是电压下限；AC 供电铭牌上限仍为两通道合计 200 W。</figcaption>
+        </figure>
+        <figure class="portrait">
+          <img src="assets/power_can/pc_adapter.jpg" alt="PC 原装电源适配器铭牌，输出 12.0 伏 3.0 安，中心正极">
+          <figcaption><strong>PC 原装适配器</strong>Mass Power E036-1T120300VU，输入 100–240 VAC，输出 12.0 V / 3.0 A，中心正。交流阶段继续单独取电，但 UCAN 非隔离。</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/power_can/usb_hub.png" alt="联想四口 USB 3.0 加 Type-C 供电 Hub 的商品参数截图">
+          <figcaption><strong>Lenovo USB Hub 商品参数</strong>四个 USB 3.0 口与 Type-C 辅助供电描述并存，但截图未给出辅助口电压、电流和防反灌规格，所以当前保持空置。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="sources">
+      <div class="section-head">
+        <div><span class="kicker">08 / TRACEABLE SOURCES</span><h2>关键判断可以追溯</h2></div>
+        <p>优先列制造商、项目官方文档和源码。淘宝/天猫链接只用于对应用户所购型号，不作为电气额定的一手依据。</p>
+      </div>
+      <ul class="source-list">
+        <li><a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/building-the-robot" target="_blank" rel="noreferrer">Berkeley Humanoid Lite：Building the Robot<small>原机 6S 电池、动力线与装配</small></a></li>
+        <li><a href="https://berkeley-humanoid-lite.gitbook.io/docs/getting-started-with-hardware/building-the-actuator" target="_blank" rel="noreferrer">Berkeley Humanoid Lite：Building the Actuator<small>执行器与线束</small></a></li>
+        <li><a href="https://berkeley-humanoid-lite.gitbook.io/docs/in-depth-contents/can-communication" target="_blank" rel="noreferrer">Berkeley Humanoid Lite：CAN Communication<small>总线和设备设计</small></a></li>
+        <li><a href="https://lite.berkeley-humanoid.org/static/paper/demonstrating-berkeley-humanoid-lite.pdf" target="_blank" rel="noreferrer">Berkeley Humanoid Lite 论文<small>6S 4000 mAh 原型与系统功耗背景</small></a></li>
+        <li><a href="https://www.st.com/en/evaluation-tools/b-g431b-esc1.html" target="_blank" rel="noreferrer">ST B-G431B-ESC1 产品页<small>3S–6S、主动制动与板卡资料</small></a></li>
+        <li><a href="https://www.st.com/resource/en/user_manual/dm00564746-electronic-speed-controller-discovery-kit-for-drones-with-stm32g431cb-stmicroelectronics.pdf" target="_blank" rel="noreferrer">ST UM2516 用户手册<small>CAN_TERM、电气保护与终端要求</small></a></li>
+        <li><a href="https://wiki.fysetc.com/docs/UCAN" target="_blank" rel="noreferrer">FYSETC UCAN V1.0 官方文档<small>SocketCAN、引脚与约 118 Ω 终端</small></a></li>
+        <li><a href="https://github.com/FYSETC/UCAN/blob/main/Hardware/UCAN%20V1.0%20SCH.pdf" target="_blank" rel="noreferrer">FYSETC UCAN V1.0 原理图<small>非隔离地与终端网络</small></a></li>
+        <li><a href="https://github.com/T-K-233/Recoil-Motor-Controller-BESC/blob/main/Recoil-Motor-Controller-B-G431B-ESC1/Core/Src/main.c" target="_blank" rel="noreferrer">Recoil 固件 main.c<small>默认将 CAN_TERM 输出设为 LOW</small></a></li>
+        <li><a href="https://www.hota-exp.com/index.php/service_l_2.html" target="_blank" rel="noreferrer">HOTA 官方支持与手册入口<small>D6 Pro 模式和限制</small></a></li>
+        <li><a href="https://item.taobao.com/item.htm?id=678177051808" target="_blank" rel="noreferrer">用户所购 HOTA D6 Pro<small>淘宝商品对应链接</small></a></li>
+        <li><a href="https://detail.tmall.com/item.htm?id=825641630455" target="_blank" rel="noreferrer">用户所购 Lenovo USB Hub<small>天猫商品对应链接</small></a></li>
+        <li><a href="https://item.taobao.com/item.htm?id=694755138362" target="_blank" rel="noreferrer">用户所购 UCAN<small>淘宝商品对应链接</small></a></li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <strong>Berkeley Humanoid Lite · Power/CAN Bench Guide v1</strong><br>
+      生成日期：2026-08-18。所有保护额定以你的实测电流、电容、回生、线长和温升复核为准。
+    </div>
+  </footer>
+
+  <script src="berkeley_humanoid_power_can.js"></script>
+</body>
+</html>

@@ -35,3 +35,6 @@ _repo
 _build
 .lastformat
 train.log
+.venv/
+.venv-vla-data/
+.env

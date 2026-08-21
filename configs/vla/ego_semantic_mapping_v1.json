@@ -1,0 +1,92 @@
+{
+  "version": "berkeley_ego_semantics_v1",
+  "supported_verbs": {
+    "reach": {
+      "aliases": [
+        "move hand to",
+        "reach for",
+        "reach",
+        "touch"
+      ]
+    },
+    "push": {
+      "aliases": [
+        "slide",
+        "push"
+      ]
+    }
+  },
+  "rejection_verbs": {
+    "requires_grasp": [
+      "grab",
+      "grasp",
+      "pick up",
+      "pickup",
+      "take",
+      "lift",
+      "hold"
+    ],
+    "requires_tool": [
+      "cut",
+      "drill",
+      "hammer",
+      "screw"
+    ],
+    "unsupported_liquid": [
+      "fill",
+      "pour",
+      "spill"
+    ],
+    "unsupported_articulation": [
+      "close",
+      "open",
+      "unwrap",
+      "unbox"
+    ]
+  },
+  "objects": {
+    "cylindrical_container": {
+      "aliases": [
+        "water bottle",
+        "bottle",
+        "cylinder",
+        "cup",
+        "mug",
+        "can"
+      ],
+      "asset_family": "cylinder",
+      "color": "red",
+      "scale_range": [0.9, 1.1],
+      "mass_range_kg": [0.1, 0.35],
+      "friction_range": [0.4, 1.0]
+    },
+    "rigid_block": {
+      "aliases": [
+        "wooden block",
+        "block",
+        "cube"
+      ],
+      "asset_family": "cube",
+      "color": "blue",
+      "scale_range": [0.85, 1.15],
+      "mass_range_kg": [0.08, 0.4],
+      "friction_range": [0.4, 1.1]
+    }
+  },
+  "rejection_objects": {
+    "unsupported_deformable": [
+      "cloth",
+      "dough",
+      "fabric",
+      "paper",
+      "rope",
+      "towel"
+    ],
+    "unsupported_liquid": [
+      "liquid",
+      "oil",
+      "solution",
+      "water"
+    ]
+  }
+}
