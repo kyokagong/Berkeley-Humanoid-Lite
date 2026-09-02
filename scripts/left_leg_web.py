@@ -7,6 +7,7 @@ import argparse
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import logging
 import math
 from pathlib import Path
 import secrets
@@ -16,6 +17,8 @@ import xml.etree.ElementTree as ET
 
 import numpy as np
 
+
+LOGGER = logging.getLogger("left_leg_web")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MJCF_DIR = (
@@ -100,6 +103,7 @@ class LeftLegController:
         self.missed_frames = np.zeros(4, dtype=np.int32)
         self.bus = None
 
+        LOGGER.info("initializing controller mode=%s duration=%.2fs", mode, duration)
         if mode == "simulation":
             self._init_simulation()
         else:
@@ -107,8 +111,10 @@ class LeftLegController:
 
         self.worker = threading.Thread(target=self._run, name="left-leg-control", daemon=True)
         self.worker.start()
+        LOGGER.info("control worker started")
 
     def _init_simulation(self) -> None:
+        LOGGER.info("loading fixed MuJoCo biped model")
         self.mujoco, self.model = load_fixed_biped_model()
         self.model.opt.timestep = 0.005
         self.data = self.mujoco.MjData(self.model)
@@ -117,14 +123,19 @@ class LeftLegController:
         self.mujoco.mj_forward(self.model, self.data)
         self.sim_target = SIM_ALL_DOWN.copy()
         self.controlled_indices = np.array([2, 3, 4, 5])
+        LOGGER.info("MuJoCo simulation ready")
 
     def _init_real(self) -> None:
         import berkeley_humanoid_lite_lowlevel.recoil as recoil
 
         self.recoil = recoil
+        LOGGER.info("opening SocketCAN channel=%s bitrate=1000000", self.can_channel)
         self.bus = recoil.Bus(self.can_channel)
+        LOGGER.info("SocketCAN channel %s opened", self.can_channel)
         for joint in JOINTS:
+            LOGGER.info("setting joint=%s CAN_ID=%d to IDLE", joint["name"], joint["can_id"])
             self.bus.set_mode(joint["can_id"], recoil.Mode.IDLE)
+        LOGGER.info("real controller initialized; waiting for browser unlock")
 
     def _run(self) -> None:
         period = 0.005 if self.mode == "simulation" else 0.02
@@ -133,6 +144,7 @@ class LeftLegController:
             try:
                 with self.lock:
                     if self.mode == "real" and self.armed and started - self.last_browser_contact > 3.0:
+                        LOGGER.warning("browser heartbeat timed out")
                         self._emergency_locked("浏览器连接超时，已进入阻尼模式")
                     self._advance_motion_locked(started)
                     if self.mode == "simulation":
@@ -140,6 +152,7 @@ class LeftLegController:
                     elif self.armed:
                         self._step_real_locked()
             except Exception as exc:  # Hardware/simulator failures must fail closed.
+                LOGGER.exception("control loop failed")
                 with self.lock:
                     self.fault = str(exc)
                     self.status = "控制故障"
@@ -182,7 +195,9 @@ class LeftLegController:
 
     def arm(self) -> None:
         with self.lock:
+            LOGGER.info("unlock requested mode=%s", self.mode)
             if self.armed:
+                LOGGER.info("unlock ignored: controller is already armed")
                 return
             if self.mode == "simulation":
                 self.fault = ""
@@ -193,9 +208,12 @@ class LeftLegController:
             raw_positions = []
             for joint in JOINTS:
                 can_id = joint["can_id"]
+                LOGGER.info("unlock check joint=%s CAN_ID=%d: ping", joint["name"], can_id)
                 self.bus.set_mode(can_id, self.recoil.Mode.IDLE)
                 if not self.bus.ping(can_id):
+                    LOGGER.error("unlock failed: joint=%s CAN_ID=%d did not respond to ping", joint["name"], can_id)
                     raise RuntimeError(f"CAN ID {can_id} 无响应，未解锁")
+                LOGGER.info("unlock check joint=%s CAN_ID=%d: reading position", joint["name"], can_id)
                 # The public helper blocks forever; first activation must have a bounded read.
                 raw = self.bus._read_parameter_f32(
                     can_id,
@@ -203,7 +221,9 @@ class LeftLegController:
                     timeout=0.1,
                 )
                 if raw is None:
+                    LOGGER.error("unlock failed: joint=%s CAN_ID=%d position read timed out", joint["name"], can_id)
                     raise RuntimeError(f"无法读取 CAN ID {can_id} 的当前位置")
+                LOGGER.info("unlock check joint=%s CAN_ID=%d: position=%.6f rad", joint["name"], can_id, raw)
                 raw_positions.append(raw)
 
             raw_positions = np.asarray(raw_positions, dtype=np.float64)
@@ -223,6 +243,7 @@ class LeftLegController:
             self.moving = False
             for joint, raw in zip(JOINTS, raw_positions, strict=True):
                 can_id = joint["can_id"]
+                LOGGER.info("configuring joint=%s CAN_ID=%d for position control", joint["name"], can_id)
                 self.bus.write_position_kp(can_id, 20.0)
                 self.bus.write_position_kd(can_id, 2.0)
                 self.bus.write_torque_limit(can_id, self.torque_limit)
@@ -235,9 +256,11 @@ class LeftLegController:
             self.status = "现实控制已解锁；当前位置已记录为放下位"
             self.last_browser_contact = time.monotonic()
             self.armed = True
+            LOGGER.info("real controller unlocked successfully")
 
     def command(self, action: str) -> None:
         with self.lock:
+            LOGGER.info("command requested action=%s armed=%s", action, self.armed)
             if action == "emergency":
                 self._emergency_locked("用户急停")
                 return
@@ -261,6 +284,7 @@ class LeftLegController:
             self.status = "正在匀速抬起" if action == "up" else "正在匀速放下"
 
     def _emergency_locked(self, reason: str) -> None:
+        LOGGER.warning("entering safe state: %s", reason)
         self.moving = False
         self.commanded = self.measured.copy()
         if self.mode == "real" and self.bus is not None:
@@ -297,12 +321,14 @@ class LeftLegController:
             }
 
     def close(self) -> None:
+        LOGGER.info("stopping controller")
         self.stop_event.set()
         self.worker.join(timeout=1.0)
         with self.lock:
             self._emergency_locked("服务已停止")
             if self.bus is not None:
                 self.bus.stop()
+        LOGGER.info("controller stopped")
 
 
 HTML = r"""<!doctype html>
@@ -422,6 +448,7 @@ HTML = r"""<!doctype html>
 
     async function api(action) {
       if (action==='arm' && !confirm('确认机器人已吊装、周围无人、实体急停可用，并将当前位置记录为放下位？')) return;
+      if (action==='arm') $('#statusText').textContent='正在检查 CAN 设备并解锁…';
       try {
         const response=await fetch('/api/command',{
           method:'POST',
@@ -551,19 +578,32 @@ class ControlHandler(BaseHTTPRequestHandler):
             if not 0 < length <= 1024:
                 raise ValueError("请求大小无效")
             action = json.loads(self.rfile.read(length))["action"]
+            LOGGER.info("HTTP command client=%s action=%s", self.client_address[0], action)
             self.controller.heartbeat()
             if action == "arm":
                 self.controller.arm()
             else:
                 self.controller.command(action)
             self._send_json(self.controller.state())
+            LOGGER.info("HTTP command completed action=%s", action)
         except (KeyError, json.JSONDecodeError, ValueError) as exc:
+            LOGGER.warning("invalid HTTP command from %s: %s", self.client_address[0], exc)
             self._send_json({"error": str(exc)}, HTTPStatus.BAD_REQUEST)
         except RuntimeError as exc:
+            with self.controller.lock:
+                self.controller.fault = str(exc)
+                self.controller.status = "命令失败"
+            LOGGER.error("HTTP command failed: %s", exc)
             self._send_json({"error": str(exc)}, HTTPStatus.CONFLICT)
+        except Exception as exc:
+            LOGGER.exception("unexpected HTTP command failure")
+            with self.controller.lock:
+                self.controller.fault = str(exc)
+                self.controller._emergency_locked("命令异常，已进入安全状态")
+            self._send_json({"error": str(exc)}, HTTPStatus.INTERNAL_SERVER_ERROR)
 
     def log_message(self, format: str, *args) -> None:
-        if args and str(args[1]).startswith("5"):
+        if args and str(args[1]).startswith(("4", "5")):
             super().log_message(format, *args)
 
 
@@ -580,6 +620,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--can-channel", default="can2")
     parser.add_argument("--torque-limit", type=float, default=3.0)
     parser.add_argument("--confirm-hardware", action="store_true")
+    parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
     parser.add_argument("--self-test", action="store_true")
     return parser.parse_args()
 
@@ -621,6 +662,10 @@ def self_test() -> None:
 
 def main() -> None:
     args = parse_args()
+    logging.basicConfig(
+        level=getattr(logging, args.log_level),
+        format="%(asctime)s %(levelname)s %(threadName)s %(message)s",
+    )
     if args.self_test:
         self_test()
         return
@@ -629,15 +674,22 @@ def main() -> None:
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
 
+    LOGGER.info(
+        "starting left-leg web service mode=%s host=%s port=%d channel=%s",
+        args.mode,
+        args.host,
+        args.port,
+        args.can_channel,
+    )
     controller = LeftLegController(args.mode, args.duration, delta, args.can_channel, args.torque_limit)
     token = secrets.token_urlsafe(24)
     handler = type("LocalControlHandler", (ControlHandler,), {"controller": controller, "token": token})
     server = ThreadingHTTPServer((args.host, args.port), handler)
-    print(f"{args.mode} left-leg control listening on http://{args.host}:{args.port}")
+    LOGGER.info("left-leg control listening on http://%s:%d", args.host, args.port)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping left-leg control")
+        LOGGER.info("keyboard interrupt received")
     finally:
         server.server_close()
         controller.close()
