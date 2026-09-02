@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local web control for Berkeley Humanoid Lite left-leg joints 12-15."""
+"""Local web control for Berkeley Humanoid Lite left hip-pitch joint 12."""
 
 from __future__ import annotations
 
@@ -29,17 +29,11 @@ MJCF_DIR = (
 JOINTS = (
     {"joint_id": 12, "name": "left_hip_pitch", "model_name": "leg_left_hip_pitch_joint", "can_id": 5,
      "direction": -1.0, "lower_deg": -108.75, "upper_deg": 56.25},
-    {"joint_id": 13, "name": "left_knee_pitch", "model_name": "leg_left_knee_pitch_joint", "can_id": 7,
-     "direction": -1.0, "lower_deg": 0.0, "upper_deg": 140.0},
-    {"joint_id": 14, "name": "left_ankle_pitch", "model_name": "leg_left_ankle_pitch_joint", "can_id": 11,
-     "direction": -1.0, "lower_deg": -45.0, "upper_deg": 45.0},
-    {"joint_id": 15, "name": "left_ankle_roll", "model_name": "leg_left_ankle_roll_joint", "can_id": 13,
-     "direction": 1.0, "lower_deg": -15.0, "upper_deg": 15.0},
 )
 
-SIM_DOWN = np.array([-0.2, 0.4, -0.3, 0.0], dtype=np.float64)
+SIM_DOWN = np.array([-0.2], dtype=np.float64)
 SIM_ALL_DOWN = np.array([0.0, 0.0, -0.2, 0.4, -0.3, 0.0] * 2, dtype=np.float64)
-MAX_DELTA_DEG = np.array([45.0, 70.0, 30.0, 10.0], dtype=np.float64)
+MAX_DELTA_DEG = np.array([10.0], dtype=np.float64)
 
 
 def interpolate(start: np.ndarray, goal: np.ndarray, elapsed: float, duration: float) -> tuple[np.ndarray, float]:
@@ -92,15 +86,15 @@ class LeftLegController:
         self.fault = ""
         self.last_browser_contact = time.monotonic()
         self.motion_started = 0.0
-        self.motion_start = np.zeros(4, dtype=np.float64)
-        self.motion_goal = np.zeros(4, dtype=np.float64)
-        self.measured = SIM_DOWN.copy() if self.armed else np.zeros(4, dtype=np.float64)
+        self.motion_start = np.zeros(len(JOINTS), dtype=np.float64)
+        self.motion_goal = np.zeros(len(JOINTS), dtype=np.float64)
+        self.measured = SIM_DOWN.copy() if self.armed else np.zeros(len(JOINTS), dtype=np.float64)
         self.commanded = self.measured.copy()
         self.down = self.measured.copy()
         self.up = self.down + self.delta
-        self.raw_down = np.zeros(4, dtype=np.float64)
+        self.raw_down = np.zeros(len(JOINTS), dtype=np.float64)
         self.real_zero_captured = False
-        self.missed_frames = np.zeros(4, dtype=np.int32)
+        self.missed_frames = np.zeros(len(JOINTS), dtype=np.int32)
         self.bus = None
 
         LOGGER.info("initializing controller mode=%s duration=%.2fs", mode, duration)
@@ -122,7 +116,7 @@ class LeftLegController:
         self.data.qvel[:] = 0.0
         self.mujoco.mj_forward(self.model, self.data)
         self.sim_target = SIM_ALL_DOWN.copy()
-        self.controlled_indices = np.array([2, 3, 4, 5])
+        self.controlled_indices = np.array([2])
         LOGGER.info("MuJoCo simulation ready")
 
     def _init_real(self) -> None:
@@ -231,7 +225,7 @@ class LeftLegController:
             if not self.real_zero_captured:
                 self.raw_down = raw_positions
                 self.real_zero_captured = True
-                self.down = np.zeros(4, dtype=np.float64)
+                self.down = np.zeros(len(JOINTS), dtype=np.float64)
                 self.up = self.delta.copy()
                 self.measured = self.down.copy()
             else:
@@ -462,10 +456,9 @@ HTML = r"""<!doctype html>
     }
 
     function leg(points) {
-      if (points.length<3) return;
+      if (!points.length) return;
       const hip=points[0].position_deg*Math.PI/180;
-      const knee=points[1].position_deg*Math.PI/180;
-      const anklePitch=points[2].position_deg*Math.PI/180;
+      const knee=0, anklePitch=0;
       const h={x:160,y:58}, t=92, s=105, f=56;
       const thighAngle=Math.PI/2+hip;
       const k={x:h.x+t*Math.cos(thighAngle),y:h.y+t*Math.sin(thighAngle)};
@@ -613,11 +606,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--host", default="127.0.0.1", help="listen address; use 0.0.0.0 for remote access")
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--duration", type=float, default=2.0, help="motion duration in seconds")
-    parser.add_argument("--hip-delta-deg", type=float, default=-20.0)
-    parser.add_argument("--knee-delta-deg", type=float, default=35.0)
-    parser.add_argument("--ankle-pitch-delta-deg", type=float, default=-10.0)
-    parser.add_argument("--ankle-roll-delta-deg", type=float, default=0.0)
-    parser.add_argument("--can-channel", default="can2")
+    parser.add_argument("--hip-delta-deg", type=float, default=-5.0)
+    parser.add_argument("--can-channel", default="can0")
     parser.add_argument("--torque-limit", type=float, default=3.0)
     parser.add_argument("--confirm-hardware", action="store_true")
     parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
@@ -632,12 +622,7 @@ def validate_args(args: argparse.Namespace) -> list[float]:
         raise ValueError("duration must be between 0.5 and 10 seconds")
     if not 0.5 <= args.torque_limit <= 6.0:
         raise ValueError("torque-limit must be between 0.5 and 6.0 Nm")
-    delta = np.array([
-        args.hip_delta_deg,
-        args.knee_delta_deg,
-        args.ankle_pitch_delta_deg,
-        args.ankle_roll_delta_deg,
-    ])
+    delta = np.array([args.hip_delta_deg])
     if np.any(np.abs(delta) > MAX_DELTA_DEG):
         raise ValueError(f"motion delta exceeds hard limits {MAX_DELTA_DEG.tolist()} degrees")
     up = SIM_DOWN + np.deg2rad(delta)
@@ -656,7 +641,8 @@ def self_test() -> None:
     assert progress == 0.5 and np.allclose(midpoint, [1.0, 2.0])
     end, progress = interpolate(start, goal, 3.0, 2.0)
     assert progress == 1.0 and np.array_equal(end, goal)
-    assert [(joint["joint_id"], joint["can_id"]) for joint in JOINTS] == [(12, 5), (13, 7), (14, 11), (15, 13)]
+    assert [(joint["joint_id"], joint["can_id"]) for joint in JOINTS] == [(12, 5)]
+    assert SIM_DOWN.shape == (1,)
     print("left_leg_web self-test: OK")
 
 
