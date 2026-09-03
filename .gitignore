@@ -38,3 +38,4 @@ train.log
 .venv/
 .venv-vla-data/
 .env
+.vscode/
